@@ -54,7 +54,13 @@ export default function WorkloadAdvisor() {
               </span>
             </span>
           </Link>
-          <nav aria-label="Main navigation">
+          <nav aria-label="Main navigation" className="flex gap-2">
+            <Link
+              href="/compare"
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-4 focus:ring-teal-100"
+            >
+              Compare options
+            </Link>
             <Link
               href="/how-we-decide"
               className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-4 focus:ring-teal-100"
