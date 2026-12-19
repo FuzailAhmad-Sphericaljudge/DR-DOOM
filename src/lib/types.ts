@@ -77,7 +77,10 @@ export interface HourlyScalingResult {
 
 export interface ScalingSimulationResult {
   hourlyResults: HourlyScalingResult[];
+  /** Costs for the supplied 24-hour curve, in INR. */
   totalCostWithScaling: number;
+  staticPeakCost: number;
+  savingsPercent: number;
   slaBreachHours: number[];
 }
 

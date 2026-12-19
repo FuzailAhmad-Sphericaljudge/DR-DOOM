@@ -66,10 +66,18 @@ export function simulateElasticity(
   const slaBreachHours = hourlyResults
     .filter((result) => result.shortfall > 0)
     .map((result) => result.hour);
+  const peakInstances = Math.max(SYSTEM.minInstances, ...neededByHour);
+  const staticPeakCost = peakInstances * hourlyRateINR * HOURS_PER_DAY;
+  const savingsPercent =
+    staticPeakCost === 0
+      ? 0
+      : ((staticPeakCost - totalCostWithScaling) / staticPeakCost) * 100;
 
   return {
     hourlyResults,
     totalCostWithScaling: roundToPaise(totalCostWithScaling),
+    staticPeakCost: roundToPaise(staticPeakCost),
+    savingsPercent: roundToPaise(savingsPercent),
     slaBreachHours,
   };
 }
