@@ -36,6 +36,7 @@ export interface Workload {
   dataOutGB: number;
   needsOsControl: boolean;
   dataMustStayOnCampus: boolean;
+  sharedWithColleges?: boolean;
   /** Optional monthly budget in INR. */
   budget?: number;
 }
