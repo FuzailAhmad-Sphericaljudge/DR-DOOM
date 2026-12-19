@@ -118,3 +118,26 @@ export function monthlyCostSaaS(workload: Workload): MonthlyCostBreakdown {
     "SaaS storage and transfer charges are excluded.",
   ]);
 }
+
+export function monthlyCostOnPrem(workload: Workload): MonthlyCostBreakdown {
+  const vm = RATE_CARD.onPrem;
+  const capacityAtTargetUtilisation =
+    vm.vmSize.capacityRps * SYSTEM.targetUtilisation;
+  const serverCount = Math.max(
+    SYSTEM.minInstances,
+    Math.ceil(workload.peakRps / capacityAtTargetUtilisation),
+  );
+  const monthlyCostPerServer =
+    vm.oneTimePurchasePriceINR / vm.amortizationMonths +
+    vm.monthlyPowerAndUpkeepINR;
+  const usage = usageCharges(workload);
+
+  return createBreakdown(
+    serverCount * monthlyCostPerServer,
+    usage.storage,
+    usage.transfer,
+    [
+      `Sized for peak with ${serverCount} Large server(s); no elasticity.`,
+    ],
+  );
+}
