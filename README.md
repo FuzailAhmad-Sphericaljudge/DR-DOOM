@@ -16,6 +16,14 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000). The health endpoint is
 available at `/api/health` and `/health`.
 
+## Cloud model configuration
+
+System parameters and the complete fictional ABES Cloud rate card are defined
+in [`src/config.ts`](./src/config.ts). Keep pricing, capacity, utilisation,
+instance-count, and scaling-delay values there rather than duplicating them in
+application code. The workload presets are in [`src/lib/presets.ts`](./src/lib/presets.ts);
+each 24-hour traffic-curve value is a multiplier of that workload's `peakRps`.
+
 ## Deploy to Vercel
 
 1. Push this repository to GitHub and make the repository public in
