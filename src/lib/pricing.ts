@@ -1,10 +1,11 @@
 import {
-  ELASTICITY_STUB,
+  HOURS_PER_DAY,
   HOURS_PER_MONTH,
   RATE_CARD,
   SYSTEM,
 } from "../config";
 import type { Workload } from "./types";
+import { simulateElasticity } from "./elasticity";
 
 export type IaaSSize = keyof typeof RATE_CARD.iaas.sizes;
 
@@ -14,24 +15,6 @@ export interface MonthlyCostBreakdown {
   transfer: number;
   total: number;
   notes: string[];
-}
-
-type DailyInstanceCounts = readonly number[];
-
-function monthlyInstanceHours(dailyCounts: DailyInstanceCounts): number {
-  if (dailyCounts.length !== ELASTICITY_STUB.dailyInstanceCounts.length) {
-    throw new RangeError("Instance-count curve must contain 24 hourly values.");
-  }
-
-  const instancesPerDay = dailyCounts.reduce((total, count) => {
-    if (!Number.isSafeInteger(count) || count < SYSTEM.minInstances) {
-      throw new RangeError("Hourly instance counts must be integers at or above the minimum.");
-    }
-
-    return total + count;
-  }, 0);
-
-  return instancesPerDay * (HOURS_PER_MONTH / dailyCounts.length);
 }
 
 function roundToPaise(amount: number): number {
@@ -66,18 +49,47 @@ function usageCharges(workload: Workload) {
   };
 }
 
+function simulatedMonthlyCompute(
+  workload: Workload,
+  capacityRps: number,
+  hourlyRateINR: number,
+): { compute: number; notes: string[] } {
+  const rpsByHour = workload.hourlyTrafficCurve.map(
+    (trafficShare) => workload.peakRps * trafficShare,
+  );
+  const simulation = simulateElasticity(rpsByHour, capacityRps, hourlyRateINR);
+  const daysPerMonth = HOURS_PER_MONTH / HOURS_PER_DAY;
+  const notes = [
+    `Repeats the simulated ${HOURS_PER_DAY}-hour traffic curve for the billing month.`,
+    simulation.slaBreachHours.length > 0
+      ? `Scale-up delay breaches hours ${simulation.slaBreachHours.join(", ")}.`
+      : "No scale-up delay breaches in the daily traffic curve.",
+  ];
+
+  return {
+    compute: simulation.totalCostWithScaling * daysPerMonth,
+    notes,
+  };
+}
+
 export function monthlyCostIaaSOnDemand(
   workload: Workload,
   size: IaaSSize,
-  dailyCounts: DailyInstanceCounts = ELASTICITY_STUB.dailyInstanceCounts,
 ): MonthlyCostBreakdown {
-  const rate = RATE_CARD.iaas.sizes[size].hourlyRateINR;
-  const compute = rate * monthlyInstanceHours(dailyCounts);
+  const sizeRate = RATE_CARD.iaas.sizes[size];
+  const simulation = simulatedMonthlyCompute(
+    workload,
+    sizeRate.capacityRps,
+    sizeRate.hourlyRateINR,
+  );
   const usage = usageCharges(workload);
 
-  return createBreakdown(compute, usage.storage, usage.transfer, [
-    "Repeats the selected 24-hour instance-count curve across the billing month.",
-  ]);
+  return createBreakdown(
+    simulation.compute,
+    usage.storage,
+    usage.transfer,
+    simulation.notes,
+  );
 }
 
 export function monthlyCostIaaSReserved(
@@ -97,16 +109,21 @@ export function monthlyCostIaaSReserved(
 
 export function monthlyCostPaaS(
   workload: Workload,
-  dailyCounts: DailyInstanceCounts = ELASTICITY_STUB.dailyInstanceCounts,
 ): MonthlyCostBreakdown {
-  const compute =
-    RATE_CARD.paas.appInstance.hourlyRateINR *
-    monthlyInstanceHours(dailyCounts);
+  const instance = RATE_CARD.paas.appInstance;
+  const simulation = simulatedMonthlyCompute(
+    workload,
+    instance.capacityRps,
+    instance.hourlyRateINR,
+  );
   const usage = usageCharges(workload);
 
-  return createBreakdown(compute, usage.storage, usage.transfer, [
-    "Repeats the selected 24-hour instance-count curve across the billing month.",
-  ]);
+  return createBreakdown(
+    simulation.compute,
+    usage.storage,
+    usage.transfer,
+    simulation.notes,
+  );
 }
 
 export function monthlyCostSaaS(workload: Workload): MonthlyCostBreakdown {
