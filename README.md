@@ -24,6 +24,14 @@ instance-count, and scaling-delay values there rather than duplicating them in
 application code. The workload presets are in [`src/lib/presets.ts`](./src/lib/presets.ts);
 each 24-hour traffic-curve value is a multiplier of that workload's `peakRps`.
 
+## Workload advisor
+
+The home page lets you load the college ERP or food-delivery preset, edit the
+workload and hourly traffic curve, and compare model recommendations and monthly
+cost options. Results include a PaaS-based elasticity chart with scale-up-delay
+breach hours highlighted. Inputs are held only while the page is open and are
+not saved.
+
 ## Deploy to Vercel
 
 1. Push this repository to GitHub and make the repository public in
