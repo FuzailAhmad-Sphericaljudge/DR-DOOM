@@ -94,3 +94,27 @@ export function monthlyCostIaaSReserved(
     "Reserved capacity is billed for every configured hour of the month, regardless of use.",
   ]);
 }
+
+export function monthlyCostPaaS(
+  workload: Workload,
+  dailyCounts: DailyInstanceCounts = ELASTICITY_STUB.dailyInstanceCounts,
+): MonthlyCostBreakdown {
+  const compute =
+    RATE_CARD.paas.appInstance.hourlyRateINR *
+    monthlyInstanceHours(dailyCounts);
+  const usage = usageCharges(workload);
+
+  return createBreakdown(compute, usage.storage, usage.transfer, [
+    "Repeats the selected 24-hour instance-count curve across the billing month.",
+  ]);
+}
+
+export function monthlyCostSaaS(workload: Workload): MonthlyCostBreakdown {
+  const subscription =
+    workload.users * RATE_CARD.saas.monthlyRatePerUserINR;
+
+  return createBreakdown(subscription, 0, 0, [
+    "Subscription-only pricing; the subscription is shown in the compute line.",
+    "SaaS storage and transfer charges are excluded.",
+  ]);
+}
