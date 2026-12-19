@@ -5,3 +5,61 @@ export const SYSTEM = {
   minInstances: 1,
   scaleUpDelayHours: 1,
 } as const;
+
+const IAAS_SMALL = {
+  vcpu: 2,
+  memoryGB: 4,
+  hourlyRateINR: 4,
+  capacityRps: 100,
+} as const;
+
+const IAAS_MEDIUM = {
+  vcpu: 4,
+  memoryGB: 8,
+  hourlyRateINR: 8,
+  capacityRps: 200,
+} as const;
+
+const IAAS_LARGE = {
+  vcpu: 8,
+  memoryGB: 16,
+  hourlyRateINR: 16,
+  capacityRps: 400,
+} as const;
+
+export const RATE_CARD = {
+  iaas: {
+    sizes: {
+      small: IAAS_SMALL,
+      medium: IAAS_MEDIUM,
+      large: IAAS_LARGE,
+    },
+    reserved: {
+      discountRate: 0.40,
+      billedHoursPerMonth: HOURS_PER_MONTH,
+    },
+  },
+  paas: {
+    appInstance: {
+      hourlyRateINR: 6,
+      instancesPerScaleUp: 1,
+      capacityRps: 150,
+    },
+  },
+  saas: {
+    monthlyRatePerUserINR: 150,
+    capacityRps: "unlimited",
+  },
+  onPrem: {
+    vmSize: IAAS_LARGE,
+    oneTimePurchasePriceINR: 240000,
+    amortizationMonths: 36,
+    monthlyPowerAndUpkeepINR: 3000,
+  },
+  storage: {
+    pricePerGBMonthINR: 2,
+  },
+  dataTransferOut: {
+    pricePerGBINR: 5,
+  },
+} as const;
