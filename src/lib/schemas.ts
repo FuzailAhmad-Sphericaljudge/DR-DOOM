@@ -1,0 +1,176 @@
+import { z } from "zod";
+import { HOURS_PER_DAY } from "../config";
+import type { HourlyTrafficCurve } from "./types";
+
+const curveValueSchema = z.number().finite().min(0).max(1);
+
+const hourlyTrafficCurveSchema = z
+  .array(curveValueSchema)
+  .length(HOURS_PER_DAY, `Traffic curve must contain ${HOURS_PER_DAY} values.`)
+  .transform(
+    (values): HourlyTrafficCurve => [
+      values[0],
+      values[1],
+      values[2],
+      values[3],
+      values[4],
+      values[5],
+      values[6],
+      values[7],
+      values[8],
+      values[9],
+      values[10],
+      values[11],
+      values[12],
+      values[13],
+      values[14],
+      values[15],
+      values[16],
+      values[17],
+      values[18],
+      values[19],
+      values[20],
+      values[21],
+      values[22],
+      values[23],
+    ],
+  );
+
+export const workloadSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120),
+    users: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+    peakRps: z
+      .number()
+      .finite()
+      .min(0)
+      .max(Number.MAX_SAFE_INTEGER),
+    workloadCategory: z
+      .enum(["standard-web-app", "business-function", "other"])
+      .optional(),
+    hourlyTrafficCurve: hourlyTrafficCurveSchema,
+    storageGB: z
+      .number()
+      .finite()
+      .min(0)
+      .max(Number.MAX_SAFE_INTEGER),
+    dataOutGB: z
+      .number()
+      .finite()
+      .min(0)
+      .max(Number.MAX_SAFE_INTEGER),
+    needsOsControl: z.boolean(),
+    dataMustStayOnCampus: z.boolean(),
+    sharedWithColleges: z.boolean().optional(),
+    budget: z
+      .number()
+      .finite()
+      .min(0)
+      .max(Number.MAX_SAFE_INTEGER)
+      .optional(),
+  })
+  .strict();
+
+const recommendationSchema = z
+  .object({
+    serviceModel: z.enum(["IaaS", "PaaS", "SaaS"]),
+    deploymentModel: z.enum(["public", "private", "hybrid", "community"]),
+    reason: z.string().min(1),
+    firedRuleIds: z.array(z.string().min(1)),
+  })
+  .strict();
+
+const hourlyScalingResultSchema = z
+  .object({
+    hour: z.number().int().min(0).max(HOURS_PER_DAY - 1),
+    rps: z.number().finite().min(0),
+    needed: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+    provisioned: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+    shortfall: z.number().finite().min(0),
+    cost: z.number().finite().min(0),
+  })
+  .strict();
+
+const scalingSimulationSchema = z
+  .object({
+    hourlyResults: z
+      .array(hourlyScalingResultSchema)
+      .length(HOURS_PER_DAY),
+    totalCostWithScaling: z.number().finite().min(0),
+    staticPeakCost: z.number().finite().min(0),
+    savingsPercent: z.number().finite(),
+    slaBreachHours: z
+      .array(z.number().int().min(0).max(HOURS_PER_DAY - 1)),
+  })
+  .strict();
+
+const monthlyCostBreakdownSchema = z
+  .object({
+    compute: z.number().finite().min(0),
+    storage: z.number().finite().min(0),
+    transfer: z.number().finite().min(0),
+    total: z.number().finite().min(0),
+    notes: z.array(z.string()),
+  })
+  .strict();
+
+export const estimateOptionSchema = z
+  .object({
+    id: z.enum([
+      "iaas-small-on-demand",
+      "iaas-small-reserved",
+      "iaas-medium-on-demand",
+      "iaas-medium-reserved",
+      "iaas-large-on-demand",
+      "iaas-large-reserved",
+      "paas",
+      "saas",
+      "on-prem",
+    ]),
+    name: z.string().min(1),
+    mode: z.enum(["elastic", "reserved", "fixed", "unlimited"]),
+    breakdown: monthlyCostBreakdownSchema,
+    capacityRps: z.number().finite().min(0).nullable(),
+    instancesAtPeak: z
+      .number()
+      .int()
+      .min(1)
+      .max(Number.MAX_SAFE_INTEGER)
+      .nullable(),
+    savingsPercent: z.number().finite().nullable(),
+    slaBreachHours: z
+      .array(z.number().int().min(0).max(HOURS_PER_DAY - 1)),
+  })
+  .strict();
+
+export const estimateResponseSchema = z
+  .object({
+    workloadName: z.string().min(1),
+    recommendation: recommendationSchema,
+    costOptions: z.array(estimateOptionSchema).min(1),
+    hourlySimulation: scalingSimulationSchema,
+  })
+  .strict();
+
+export const estimateErrorResponseSchema = z
+  .object({
+    error: z.string().min(1),
+    issues: z
+      .array(
+        z
+          .object({
+            path: z.string(),
+            message: z.string().min(1),
+          })
+          .strict(),
+      )
+      .optional(),
+  })
+  .strict();
+
+export type EstimateOption = z.infer<typeof estimateOptionSchema>;
+export type EstimateResponse = z.infer<typeof estimateResponseSchema>;
+export type EstimateErrorResponse = z.infer<
+  typeof estimateErrorResponseSchema
+>;
+export type WorkloadInput = z.infer<typeof workloadSchema>;

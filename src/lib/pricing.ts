@@ -136,14 +136,19 @@ export function monthlyCostSaaS(workload: Workload): MonthlyCostBreakdown {
   ]);
 }
 
-export function monthlyCostOnPrem(workload: Workload): MonthlyCostBreakdown {
-  const vm = RATE_CARD.onPrem;
+export function onPremServerCount(workload: Workload): number {
   const capacityAtTargetUtilisation =
-    vm.vmSize.capacityRps * SYSTEM.targetUtilisation;
-  const serverCount = Math.max(
+    RATE_CARD.onPrem.vmSize.capacityRps * SYSTEM.targetUtilisation;
+
+  return Math.max(
     SYSTEM.minInstances,
     Math.ceil(workload.peakRps / capacityAtTargetUtilisation),
   );
+}
+
+export function monthlyCostOnPrem(workload: Workload): MonthlyCostBreakdown {
+  const vm = RATE_CARD.onPrem;
+  const serverCount = onPremServerCount(workload);
   const monthlyCostPerServer =
     vm.oneTimePurchasePriceINR / vm.amortizationMonths +
     vm.monthlyPowerAndUpkeepINR;
