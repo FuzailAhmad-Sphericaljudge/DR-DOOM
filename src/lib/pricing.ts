@@ -79,3 +79,18 @@ export function monthlyCostIaaSOnDemand(
     "Repeats the selected 24-hour instance-count curve across the billing month.",
   ]);
 }
+
+export function monthlyCostIaaSReserved(
+  workload: Workload,
+  size: IaaSSize,
+): MonthlyCostBreakdown {
+  const reservation = RATE_CARD.iaas.reserved;
+  const rate = RATE_CARD.iaas.sizes[size].hourlyRateINR;
+  const compute =
+    rate * (1 - reservation.discountRate) * reservation.billedHoursPerMonth;
+  const usage = usageCharges(workload);
+
+  return createBreakdown(compute, usage.storage, usage.transfer, [
+    "Reserved capacity is billed for every configured hour of the month, regardless of use.",
+  ]);
+}
