@@ -163,11 +163,14 @@ export function recommendDeploymentModel(workload: Workload): {
 export function recommend(workload: Workload): RecommendationResult {
   const service = recommendServiceModel(workload);
   const deployment = recommendDeploymentModel(workload);
+  const selectedRuleIds = new Set([service.ruleId, deployment.ruleId]);
 
   return {
     serviceModel: service.serviceModel,
     deploymentModel: deployment.deploymentModel,
     reason: `${service.reason} ${deployment.reason}`,
-    firedRuleIds: [service.ruleId, deployment.ruleId],
+    firedRuleIds: RECOMMENDATION_RULES
+      .filter((rule) => selectedRuleIds.has(rule.id))
+      .map((rule) => rule.id),
   };
 }
