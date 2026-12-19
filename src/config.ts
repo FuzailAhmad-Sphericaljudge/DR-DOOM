@@ -1,5 +1,12 @@
 export const HOURS_PER_MONTH = 720 as const;
 export const HOURS_PER_DAY = 24 as const;
+export const TRAFFIC_CURVE_PRESETS = {
+  flat: [
+    1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1,
+  ],
+} as const;
 
 export const SYSTEM = {
   targetUtilisation: 0.70,
