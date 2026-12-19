@@ -71,12 +71,14 @@ export interface HourlyScalingResult {
   rps: number;
   needed: number;
   provisioned: number;
+  shortfall: number;
   cost: number;
 }
 
 export interface ScalingSimulationResult {
   hourlyResults: HourlyScalingResult[];
   totalCostWithScaling: number;
+  slaBreachHours: number[];
 }
 
 export interface AnalysisResult {

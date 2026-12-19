@@ -23,22 +23,39 @@ export function simulateElasticity(
     throw new RangeError("Hourly instance rate must be a non-negative number.");
   }
 
-  const hourlyResults = rpsByHour.map((rps, hour): HourlyScalingResult => {
+  const neededByHour = rpsByHour.map((rps) => {
     if (!Number.isFinite(rps) || rps < 0) {
       throw new RangeError("Hourly traffic must be a non-negative number.");
     }
 
-    const needed = Math.max(
+    return Math.max(
       SYSTEM.minInstances,
       Math.ceil(rps / (capacityRps * SYSTEM.targetUtilisation)),
+    );
+  });
+
+  const hourlyResults = rpsByHour.map((rps, hour): HourlyScalingResult => {
+    const needed = neededByHour[hour];
+    // The 24-hour profile repeats daily, so hour 0 follows hour 23.
+    const previousHour =
+      (hour - SYSTEM.scaleUpDelayHours + HOURS_PER_DAY) % HOURS_PER_DAY;
+    const previousNeeded = neededByHour[previousHour];
+    const provisioned =
+      needed > previousNeeded
+        ? Math.max(SYSTEM.minInstances, previousNeeded)
+        : Math.max(SYSTEM.minInstances, needed);
+    const shortfall = Math.max(
+      0,
+      rps - provisioned * capacityRps * SYSTEM.targetUtilisation,
     );
 
     return {
       hour,
       rps,
       needed,
-      provisioned: needed,
-      cost: needed * hourlyRateINR,
+      provisioned,
+      shortfall,
+      cost: provisioned * hourlyRateINR,
     };
   });
 
@@ -46,9 +63,13 @@ export function simulateElasticity(
     (total, result) => total + result.cost,
     0,
   );
+  const slaBreachHours = hourlyResults
+    .filter((result) => result.shortfall > 0)
+    .map((result) => result.hour);
 
   return {
     hourlyResults,
     totalCostWithScaling: roundToPaise(totalCostWithScaling),
+    slaBreachHours,
   };
 }
