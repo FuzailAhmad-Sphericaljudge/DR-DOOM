@@ -1,92 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
-import { RATE_CARD } from "@/config";
-import {
-  monthlyCostIaaSOnDemand,
-  monthlyCostIaaSReserved,
-  monthlyCostOnPrem,
-  monthlyCostPaaS,
-  monthlyCostSaaS,
-  type IaaSSize,
-} from "@/lib/pricing";
-import { recommend } from "@/lib/recommend";
-import { simulateElasticity } from "@/lib/elasticity";
-import type { ScalingSimulationResult, Workload } from "@/lib/types";
-import type { CostOption } from "@/components/CostComparisonTable";
+import { useState } from "react";
+import { requestEstimate } from "@/lib/client-estimate";
+import type { EstimateResponse } from "@/lib/schemas";
+import type { Workload } from "@/lib/types";
 import ResultsPanel from "@/components/ResultsPanel";
 import WorkloadForm from "@/components/WorkloadForm";
 
-interface WorkloadAnalysis {
-  workloadName: string;
-  recommendation: ReturnType<typeof recommend>;
-  costOptions: CostOption[];
-  elasticity: ScalingSimulationResult;
-}
-
-const iaasSizes: IaaSSize[] = ["small", "medium", "large"];
-
-function calculateWorkload(workload: Workload): WorkloadAnalysis {
-  const costOptions: CostOption[] = iaasSizes.flatMap((size) => {
-    const label = `${size[0].toUpperCase()}${size.slice(1)}`;
-
-    return [
-      {
-        name: `IaaS ${label} · on-demand`,
-        breakdown: monthlyCostIaaSOnDemand(workload, size),
-      },
-      {
-        name: `IaaS ${label} · reserved`,
-        breakdown: monthlyCostIaaSReserved(workload, size),
-      },
-    ];
-  });
-
-  costOptions.push(
-    { name: "PaaS app instance", breakdown: monthlyCostPaaS(workload) },
-    { name: "SaaS subscription", breakdown: monthlyCostSaaS(workload) },
-    { name: "On-prem Large server", breakdown: monthlyCostOnPrem(workload) },
-  );
-
-  const rpsByHour = workload.hourlyTrafficCurve.map(
-    (trafficShare) => workload.peakRps * trafficShare,
-  );
-  const paasInstance = RATE_CARD.paas.appInstance;
-
-  return {
-    workloadName: workload.name,
-    recommendation: recommend(workload),
-    costOptions,
-    elasticity: simulateElasticity(
-      rpsByHour,
-      paasInstance.capacityRps,
-      paasInstance.hourlyRateINR,
-    ),
-  };
-}
-
 export default function WorkloadAdvisor() {
-  const [analysis, setAnalysis] = useState<WorkloadAnalysis | null>(null);
+  const [analysis, setAnalysis] = useState<EstimateResponse | null>(null);
   const [calculationError, setCalculationError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isLoading, setIsLoading] = useState(false);
   const [showResults, setShowResults] = useState(false);
 
-  function analyze(workload: Workload) {
+  async function analyze(workload: Workload) {
     setCalculationError(null);
-    startTransition(() => {
-      try {
-        setAnalysis(calculateWorkload(workload));
-        setShowResults(true);
-      } catch (error) {
-        setAnalysis(null);
-        setCalculationError(
-          error instanceof Error
-            ? error.message
-            : "The workload could not be analyzed. Check the inputs and try again.",
-        );
-      }
-    });
+    setIsLoading(true);
+
+    try {
+      setAnalysis(await requestEstimate(workload));
+      setShowResults(true);
+    } catch (error) {
+      setAnalysis(null);
+      setCalculationError(
+        error instanceof Error
+          ? error.message
+          : "The workload could not be analyzed. Check the inputs and try again.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   function editWorkload() {
@@ -145,7 +89,7 @@ export default function WorkloadAdvisor() {
               workloadName={analysis.workloadName}
               recommendation={analysis.recommendation}
               costOptions={analysis.costOptions}
-              elasticity={analysis.elasticity}
+              hourlySimulation={analysis.hourlySimulation}
             />
           </div>
         ) : (
@@ -174,7 +118,7 @@ export default function WorkloadAdvisor() {
             )}
 
             <WorkloadForm
-              isLoading={isPending}
+              isLoading={isLoading}
               onAnalyze={analyze}
               onEdited={() => setCalculationError(null)}
             />
@@ -183,7 +127,7 @@ export default function WorkloadAdvisor() {
               className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white/70 p-6 text-center"
               aria-live="polite"
             >
-              {isPending ? (
+              {isLoading ? (
                 <p role="status" className="font-medium text-teal-800">
                   Calculating your recommendation, costs, and scaling profile...
                 </p>

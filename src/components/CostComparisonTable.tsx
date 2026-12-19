@@ -1,9 +1,4 @@
-import type { MonthlyCostBreakdown } from "@/lib/pricing";
-
-export interface CostOption {
-  name: string;
-  breakdown: MonthlyCostBreakdown;
-}
+import type { EstimateOption } from "@/lib/schemas";
 
 const formatINR = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -14,7 +9,7 @@ const formatINR = new Intl.NumberFormat("en-IN", {
 export default function CostComparisonTable({
   options,
 }: {
-  options: CostOption[];
+  options: EstimateOption[];
 }) {
   return (
     <div className="overflow-x-auto">

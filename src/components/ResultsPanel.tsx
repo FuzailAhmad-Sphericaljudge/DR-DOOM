@@ -1,8 +1,7 @@
-import CostComparisonTable, {
-  type CostOption,
-} from "@/components/CostComparisonTable";
+import CostComparisonTable from "@/components/CostComparisonTable";
 import ElasticityChart from "@/components/ElasticityChart";
 import RecommendationCard from "@/components/RecommendationCard";
+import type { EstimateOption } from "@/lib/schemas";
 import type {
   RecommendationResult,
   ScalingSimulationResult,
@@ -11,8 +10,8 @@ import type {
 interface ResultsPanelProps {
   workloadName: string;
   recommendation: RecommendationResult;
-  costOptions: CostOption[];
-  elasticity: ScalingSimulationResult;
+  costOptions: EstimateOption[];
+  hourlySimulation: ScalingSimulationResult;
 }
 
 const formatINR = new Intl.NumberFormat("en-IN", {
@@ -29,9 +28,9 @@ export default function ResultsPanel({
   workloadName,
   recommendation,
   costOptions,
-  elasticity,
+  hourlySimulation,
 }: ResultsPanelProps) {
-  const breaches = elasticity.hourlyResults.filter(
+  const breaches = hourlySimulation.hourlyResults.filter(
     (hour) => hour.shortfall > 0,
   );
 
@@ -79,24 +78,24 @@ export default function ResultsPanel({
           <div className="rounded-xl bg-slate-50 p-4">
             <p className="text-sm text-slate-600">Daily cost with scaling</p>
             <p className="mt-1 text-xl font-bold tabular-nums">
-              {formatINR.format(elasticity.totalCostWithScaling)}
+              {formatINR.format(hourlySimulation.totalCostWithScaling)}
             </p>
           </div>
           <div className="rounded-xl bg-slate-50 p-4">
             <p className="text-sm text-slate-600">Daily cost at peak capacity</p>
             <p className="mt-1 text-xl font-bold tabular-nums">
-              {formatINR.format(elasticity.staticPeakCost)}
+              {formatINR.format(hourlySimulation.staticPeakCost)}
             </p>
           </div>
           <div className="rounded-xl bg-teal-50 p-4">
             <p className="text-sm text-teal-800">Daily compute saved</p>
             <p className="mt-1 text-xl font-bold tabular-nums text-teal-900">
-              {elasticity.savingsPercent.toFixed(2)}%
+              {hourlySimulation.savingsPercent.toFixed(2)}%
             </p>
           </div>
         </div>
 
-        <ElasticityChart simulation={elasticity} />
+        <ElasticityChart simulation={hourlySimulation} />
 
         {breaches.length > 0 ? (
           <div

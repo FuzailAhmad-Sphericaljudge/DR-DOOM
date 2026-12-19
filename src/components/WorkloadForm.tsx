@@ -345,6 +345,11 @@ export default function WorkloadForm({
         </div>
       )}
 
+      <fieldset
+        disabled={isLoading}
+        aria-label="Workload inputs"
+        className="contents"
+      >
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="workload-name" className="field-label">
@@ -526,6 +531,7 @@ export default function WorkloadForm({
           {isLoading ? "Calculating..." : "Analyze workload"}
         </button>
       </div>
+      </fieldset>
     </form>
   );
 }
