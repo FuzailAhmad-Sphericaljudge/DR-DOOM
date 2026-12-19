@@ -63,3 +63,11 @@ export const RATE_CARD = {
     pricePerGBINR: 5,
   },
 } as const;
+
+export const ELASTICITY_STUB = {
+  dailyInstanceCounts: [
+    1, 1, 1, 1, 1, 1, 1, 1,
+    2, 2, 2, 2, 2, 2, 2, 2,
+    1, 1, 1, 1, 1, 1, 1, 1,
+  ],
+} as const;
