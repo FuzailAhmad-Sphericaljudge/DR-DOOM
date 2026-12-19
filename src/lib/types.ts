@@ -29,6 +29,7 @@ export interface Workload {
   name: string;
   users: number;
   peakRps: number;
+  workloadCategory?: WorkloadCategory;
   /** 24 hourly multipliers of peakRps, each from 0 to 1. */
   hourlyTrafficCurve: HourlyTrafficCurve;
   storageGB: number;
@@ -38,6 +39,11 @@ export interface Workload {
   /** Optional monthly budget in INR. */
   budget?: number;
 }
+
+export type WorkloadCategory =
+  | "standard-web-app"
+  | "business-function"
+  | "other";
 
 export type ServiceModel = "IaaS" | "PaaS" | "SaaS";
 

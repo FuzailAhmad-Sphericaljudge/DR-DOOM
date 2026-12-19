@@ -9,6 +9,7 @@ export const WORKLOAD_PRESETS: readonly WorkloadPreset[] = [
       name: "College ERP",
       users: 1200,
       peakRps: 180,
+      workloadCategory: "business-function",
       hourlyTrafficCurve: [
         0.05, 0.04, 0.04, 0.04, 0.05, 0.08,
         0.18, 0.42, 0.75, 0.92, 0.96, 1.00,
@@ -30,6 +31,7 @@ export const WORKLOAD_PRESETS: readonly WorkloadPreset[] = [
       name: "Food delivery",
       users: 800,
       peakRps: 220,
+      workloadCategory: "standard-web-app",
       hourlyTrafficCurve: [
         0.08, 0.06, 0.05, 0.04, 0.05, 0.08,
         0.14, 0.28, 0.42, 0.50, 0.55, 0.68,

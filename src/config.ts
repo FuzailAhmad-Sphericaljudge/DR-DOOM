@@ -5,6 +5,7 @@ export const SYSTEM = {
   targetUtilisation: 0.70,
   minInstances: 1,
   scaleUpDelayHours: 1,
+  burstyTrafficRatio: 2,
 } as const;
 
 const IAAS_SMALL = {
