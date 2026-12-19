@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { HOURS_PER_DAY, HOURS_PER_MONTH, RATE_CARD } from "../config";
 import { WORKLOAD_PRESETS } from "./presets";
+import { simulateElasticity } from "./elasticity";
 import {
   monthlyCostIaaSOnDemand,
   monthlyCostIaaSReserved,
@@ -8,8 +10,7 @@ import {
   monthlyCostSaaS,
 } from "./pricing";
 
-const workload = WORKLOAD_PRESETS[0].workload;
-const oneInstancePerHour = Array.from({ length: 24 }, () => 1);
+const workload = { ...WORKLOAD_PRESETS[0].workload, peakRps: 50 };
 
 describe("monthly pricing", () => {
   afterEach(() => {
@@ -17,25 +18,37 @@ describe("monthly pricing", () => {
     vi.resetModules();
   });
 
-  it("prices on-demand IaaS using monthly instance-hours", () => {
-    expect(
-      monthlyCostIaaSOnDemand(workload, "medium", oneInstancePerHour),
-    ).toEqual({
+  it("prices on-demand IaaS using the workload traffic curve", () => {
+    expect(monthlyCostIaaSOnDemand(workload, "medium")).toEqual({
       compute: 5760,
       storage: 500,
       transfer: 2500,
       total: 8760,
       notes: [
-        "Repeats the selected 24-hour instance-count curve across the billing month.",
+        "Repeats the simulated 24-hour traffic curve for the billing month.",
+        "No scale-up delay breaches in the daily traffic curve.",
       ],
     });
   });
 
-  it("repeats the configured instance-count stub for all 30 days", () => {
-    expect(monthlyCostIaaSOnDemand(workload, "small")).toMatchObject({
-      compute: 3840,
-      total: 6840,
-    });
+  it("uses the elasticity result to price a spiky workload", () => {
+    const spikyWorkload = {
+      ...workload,
+      peakRps: 180,
+    };
+    const size = RATE_CARD.iaas.sizes.medium;
+    const rpsByHour = spikyWorkload.hourlyTrafficCurve.map(
+      (trafficShare) => spikyWorkload.peakRps * trafficShare,
+    );
+    const simulation = simulateElasticity(
+      rpsByHour,
+      size.capacityRps,
+      size.hourlyRateINR,
+    );
+
+    expect(monthlyCostIaaSOnDemand(spikyWorkload, "medium").compute).toBe(
+      simulation.totalCostWithScaling * (HOURS_PER_MONTH / HOURS_PER_DAY),
+    );
   });
 
   it("bills reserved IaaS for all 720 hours at the discounted rate", () => {
@@ -50,14 +63,15 @@ describe("monthly pricing", () => {
     });
   });
 
-  it("prices PaaS from the hourly instance count curve", () => {
-    expect(monthlyCostPaaS(workload, oneInstancePerHour)).toEqual({
+  it("prices PaaS from the workload traffic curve", () => {
+    expect(monthlyCostPaaS(workload)).toEqual({
       compute: 4320,
       storage: 500,
       transfer: 2500,
       total: 7320,
       notes: [
-        "Repeats the selected 24-hour instance-count curve across the billing month.",
+        "Repeats the simulated 24-hour traffic curve for the billing month.",
+        "No scale-up delay breaches in the daily traffic curve.",
       ],
     });
   });
@@ -122,11 +136,7 @@ describe("monthly pricing", () => {
 
     const { monthlyCostIaaSOnDemand: pricingWithChangedConfig } =
       await import("./pricing");
-    const result = pricingWithChangedConfig(
-      workload,
-      "medium",
-      oneInstancePerHour,
-    );
+    const result = pricingWithChangedConfig(workload, "medium");
 
     expect(result.compute).toBe(7200);
   });
