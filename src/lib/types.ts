@@ -1,0 +1,91 @@
+export type HourlyTrafficCurve = readonly [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+];
+
+export interface Workload {
+  name: string;
+  users: number;
+  peakRps: number;
+  /** 24 hourly multipliers of peakRps, each from 0 to 1. */
+  hourlyTrafficCurve: HourlyTrafficCurve;
+  storageGB: number;
+  dataOutGB: number;
+  needsOsControl: boolean;
+  dataMustStayOnCampus: boolean;
+  /** Optional monthly budget in INR. */
+  budget?: number;
+}
+
+export type ServiceModel = "IaaS" | "PaaS" | "SaaS";
+
+export type DeploymentModel =
+  | "public"
+  | "private"
+  | "hybrid"
+  | "community";
+
+export interface RecommendationResult {
+  serviceModel: ServiceModel;
+  deploymentModel: DeploymentModel;
+  rationale: string[];
+}
+
+export interface CostBreakdownResult {
+  computeINR: number;
+  storageINR: number;
+  dataTransferOutINR: number;
+  totalMonthlyINR: number;
+}
+
+export interface CostComparisonResult {
+  serviceModel: ServiceModel;
+  deploymentModel: DeploymentModel;
+  breakdown: CostBreakdownResult;
+}
+
+export interface HourlyScalingResult {
+  hour: number;
+  requestsPerSecond: number;
+  instances: number;
+}
+
+export interface ScalingSimulationResult {
+  hourlyResults: HourlyScalingResult[];
+  maxInstances: number;
+}
+
+export interface AnalysisResult {
+  recommendation: RecommendationResult;
+  costComparisons: CostComparisonResult[];
+  scalingSimulation: ScalingSimulationResult;
+}
+
+export interface WorkloadPreset {
+  id: string;
+  label: string;
+  description: string;
+  workload: Workload;
+}
