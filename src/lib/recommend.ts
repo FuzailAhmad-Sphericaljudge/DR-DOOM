@@ -1,6 +1,7 @@
 import { SYSTEM } from "../config";
 import type {
   DeploymentModel,
+  RecommendationResult,
   ServiceModel,
   Workload,
 } from "./types";
@@ -156,5 +157,17 @@ export function recommendDeploymentModel(workload: Workload): {
     deploymentModel: matchedRule.deploymentModel,
     ruleId: matchedRule.id,
     reason: matchedRule.reason,
+  };
+}
+
+export function recommend(workload: Workload): RecommendationResult {
+  const service = recommendServiceModel(workload);
+  const deployment = recommendDeploymentModel(workload);
+
+  return {
+    serviceModel: service.serviceModel,
+    deploymentModel: deployment.deploymentModel,
+    reason: `${service.reason} ${deployment.reason}`,
+    firedRuleIds: [service.ruleId, deployment.ruleId],
   };
 }

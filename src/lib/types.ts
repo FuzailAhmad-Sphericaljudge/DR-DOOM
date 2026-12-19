@@ -57,7 +57,8 @@ export type DeploymentModel =
 export interface RecommendationResult {
   serviceModel: ServiceModel;
   deploymentModel: DeploymentModel;
-  rationale: string[];
+  reason: string;
+  firedRuleIds: string[];
 }
 
 export interface CostBreakdownResult {
