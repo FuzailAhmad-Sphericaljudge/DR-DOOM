@@ -68,13 +68,15 @@ export interface CostComparisonResult {
 
 export interface HourlyScalingResult {
   hour: number;
-  requestsPerSecond: number;
-  instances: number;
+  rps: number;
+  needed: number;
+  provisioned: number;
+  cost: number;
 }
 
 export interface ScalingSimulationResult {
   hourlyResults: HourlyScalingResult[];
-  maxInstances: number;
+  totalCostWithScaling: number;
 }
 
 export interface AnalysisResult {
