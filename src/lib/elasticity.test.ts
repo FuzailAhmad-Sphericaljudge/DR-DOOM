@@ -50,6 +50,18 @@ describe("hourly elasticity simulation", () => {
     );
   });
 
+  it("keeps a flat zero-traffic day at the minimum with no SLA breaches", () => {
+    const result = simulateElasticity(flatTraffic(0), 100, 7);
+
+    expect(result.hourlyResults).toHaveLength(HOURS_PER_DAY);
+    expect(result.hourlyResults.every((hour) => hour.rps === 0)).toBe(true);
+    expect(result.hourlyResults.every((hour) => hour.provisioned === 1)).toBe(
+      true,
+    );
+    expect(result.totalCostWithScaling).toBe(7 * HOURS_PER_DAY);
+    expect(result.slaBreachHours).toEqual([]);
+  });
+
   it("clears a sustained spike after the one-hour scale-up delay", () => {
     const traffic = flatTraffic(50);
     traffic[12] = 150;

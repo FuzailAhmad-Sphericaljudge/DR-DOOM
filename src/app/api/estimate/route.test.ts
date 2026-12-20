@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { WORKLOAD_LIMITS } from "../../../config";
 import { POST } from "./route";
 import { WORKLOAD_PRESETS } from "../../../lib/presets";
 
@@ -65,6 +66,91 @@ describe("POST /api/estimate", () => {
     expect(result.issues).toContainEqual(
       expect.objectContaining({ path: "users" }),
     );
+  });
+
+  it("rejects zero users, negative values, and values above configured limits", async () => {
+    const baseWorkload = WORKLOAD_PRESETS[0].workload;
+    const invalidCases = [
+      { field: "users", value: 0, message: "Users must be at least 1." },
+      {
+        field: "peakRps",
+        value: -1,
+        message: "Peak RPS cannot be negative.",
+      },
+      {
+        field: "storageGB",
+        value: -1,
+        message: "Storage cannot be negative.",
+      },
+      {
+        field: "dataOutGB",
+        value: -1,
+        message: "Data transfer out cannot be negative.",
+      },
+      {
+        field: "peakRps",
+        value: WORKLOAD_LIMITS.peakRps + 1,
+        message: `Peak RPS cannot exceed ${WORKLOAD_LIMITS.peakRps}.`,
+      },
+    ] as const;
+
+    for (const invalidCase of invalidCases) {
+      const workload = {
+        ...baseWorkload,
+        [invalidCase.field]: invalidCase.value,
+      };
+      const response = await POST(createRequest(JSON.stringify(workload)));
+      const result = await response.json();
+
+      expect(response.status).toBe(400);
+      expect(result.issues).toContainEqual(
+        expect.objectContaining({
+          path: invalidCase.field,
+          message: invalidCase.message,
+        }),
+      );
+    }
+  });
+
+  it("accepts configured maximum values and keeps estimates finite", async () => {
+    const workload = {
+      ...WORKLOAD_PRESETS[0].workload,
+      users: WORKLOAD_LIMITS.users,
+      peakRps: WORKLOAD_LIMITS.peakRps,
+      storageGB: WORKLOAD_LIMITS.storageGB,
+      dataOutGB: WORKLOAD_LIMITS.dataOutGB,
+      budget: WORKLOAD_LIMITS.budgetINR,
+    };
+    const response = await POST(createRequest(JSON.stringify(workload)));
+    const result = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(
+      result.costOptions.every(
+        (option: { breakdown: { total: number } }) =>
+          Number.isFinite(option.breakdown.total),
+      ),
+    ).toBe(true);
+    expect(Number.isFinite(result.mixedPlan.breakdown.total)).toBe(true);
+  });
+
+  it("handles zero RPS and a flat zero-traffic curve with the minimum instance", async () => {
+    const workload = {
+      ...WORKLOAD_PRESETS[0].workload,
+      peakRps: 0,
+      hourlyTrafficCurve: Array(24).fill(0),
+    };
+    const response = await POST(createRequest(JSON.stringify(workload)));
+    const result = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(
+      result.hourlySimulation.hourlyResults.every(
+        (hour: { rps: number; provisioned: number; shortfall: number }) =>
+          hour.rps === 0 && hour.provisioned === 1 && hour.shortfall === 0,
+      ),
+    ).toBe(true);
+    expect(result.hourlySimulation.slaBreachHours).toEqual([]);
   });
 
   it("returns a field error when the curve is not 24 hours", async () => {

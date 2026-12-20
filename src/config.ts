@@ -9,6 +9,15 @@ export const WORKLOAD_AUTOFILL = {
   maxDescriptionCharacters: 500,
 } as const;
 
+export const WORKLOAD_LIMITS = {
+  nameCharacters: 120,
+  users: 10_000_000,
+  peakRps: 1_000_000,
+  storageGB: 1_000_000,
+  dataOutGB: 1_000_000,
+  budgetINR: 1_000_000_000_000,
+} as const;
+
 export const TRAFFIC_CURVE_PRESETS = {
   flat: [
     1, 1, 1, 1, 1, 1, 1, 1,

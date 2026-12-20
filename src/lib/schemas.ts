@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { HOURS_PER_DAY, WORKLOAD_AUTOFILL } from "../config";
+import {
+  HOURS_PER_DAY,
+  WORKLOAD_AUTOFILL,
+  WORKLOAD_LIMITS,
+} from "../config";
 import type { HourlyTrafficCurve } from "./types";
 
 const curveValueSchema = z.number().finite().min(0).max(1);
@@ -38,13 +42,27 @@ const hourlyTrafficCurveSchema = z
 
 export const workloadSchema = z
   .object({
-    name: z.string().trim().min(1).max(120),
-    users: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+    name: z
+      .string()
+      .trim()
+      .min(1, "Workload name is required.")
+      .max(
+        WORKLOAD_LIMITS.nameCharacters,
+        `Workload name cannot exceed ${WORKLOAD_LIMITS.nameCharacters} characters.`,
+      ),
+    users: z
+      .number()
+      .int()
+      .min(1, "Users must be at least 1.")
+      .max(WORKLOAD_LIMITS.users, `Users cannot exceed ${WORKLOAD_LIMITS.users}.`),
     peakRps: z
       .number()
       .finite()
-      .min(0)
-      .max(Number.MAX_SAFE_INTEGER),
+      .min(0, "Peak RPS cannot be negative.")
+      .max(
+        WORKLOAD_LIMITS.peakRps,
+        `Peak RPS cannot exceed ${WORKLOAD_LIMITS.peakRps}.`,
+      ),
     workloadCategory: z
       .enum(["standard-web-app", "business-function", "other"])
       .optional(),
@@ -52,21 +70,30 @@ export const workloadSchema = z
     storageGB: z
       .number()
       .finite()
-      .min(0)
-      .max(Number.MAX_SAFE_INTEGER),
+      .min(0, "Storage cannot be negative.")
+      .max(
+        WORKLOAD_LIMITS.storageGB,
+        `Storage cannot exceed ${WORKLOAD_LIMITS.storageGB} GB.`,
+      ),
     dataOutGB: z
       .number()
       .finite()
-      .min(0)
-      .max(Number.MAX_SAFE_INTEGER),
+      .min(0, "Data transfer out cannot be negative.")
+      .max(
+        WORKLOAD_LIMITS.dataOutGB,
+        `Data transfer out cannot exceed ${WORKLOAD_LIMITS.dataOutGB} GB.`,
+      ),
     needsOsControl: z.boolean(),
     dataMustStayOnCampus: z.boolean(),
     sharedWithColleges: z.boolean().optional(),
     budget: z
       .number()
       .finite()
-      .min(0)
-      .max(Number.MAX_SAFE_INTEGER)
+      .min(0, "Budget cannot be negative.")
+      .max(
+        WORKLOAD_LIMITS.budgetINR,
+        `Budget cannot exceed INR ${WORKLOAD_LIMITS.budgetINR}.`,
+      )
       .optional(),
   })
   .strict();
@@ -190,7 +217,11 @@ export const estimateErrorResponseSchema = z
   .strict();
 
 const scenarioIdSchema = z.string().regex(/^[0-9a-f]{12}$/);
-const scenarioNameSchema = z.string().trim().min(1).max(120);
+const scenarioNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(WORKLOAD_LIMITS.nameCharacters);
 
 export const createScenarioSchema = z
   .object({

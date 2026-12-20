@@ -5,6 +5,7 @@ import {
   HOURS_PER_DAY,
   TRAFFIC_CURVE_PRESETS,
   WORKLOAD_AUTOFILL,
+  WORKLOAD_LIMITS,
 } from "@/config";
 import { WORKLOAD_PRESETS } from "@/lib/presets";
 import { requestWorkloadAutofill } from "@/lib/client-autofill";
@@ -81,7 +82,7 @@ function parseNumber(
   label: string,
   key: string,
   errors: FormErrors,
-  options: { minimum: number; integer?: boolean },
+  options: { minimum: number; maximum: number; integer?: boolean },
 ): number | undefined {
   if (value.trim() === "") {
     errors[key] = `${label} is required.`;
@@ -95,6 +96,10 @@ function parseNumber(
   }
   if (parsed < options.minimum) {
     errors[key] = `${label} must be at least ${options.minimum}.`;
+    return undefined;
+  }
+  if (parsed > options.maximum) {
+    errors[key] = `${label} cannot exceed ${options.maximum}.`;
     return undefined;
   }
   if (options.integer && !Number.isInteger(parsed)) {
@@ -275,6 +280,8 @@ export default function WorkloadForm({
     const name = draft.name.trim();
     if (!name) {
       nextErrors.name = "Workload name is required.";
+    } else if (name.length > WORKLOAD_LIMITS.nameCharacters) {
+      nextErrors.name = `Workload name cannot exceed ${WORKLOAD_LIMITS.nameCharacters} characters.`;
     }
 
     const users = parseNumber(
@@ -282,28 +289,32 @@ export default function WorkloadForm({
       "Users",
       "users",
       nextErrors,
-      { minimum: 1, integer: true },
+      {
+        minimum: 1,
+        maximum: WORKLOAD_LIMITS.users,
+        integer: true,
+      },
     );
     const peakRps = parseNumber(
       draft.peakRps,
       "Peak requests per second",
       "peakRps",
       nextErrors,
-      { minimum: 0 },
+      { minimum: 0, maximum: WORKLOAD_LIMITS.peakRps },
     );
     const storageGB = parseNumber(
       draft.storageGB,
       "Storage",
       "storageGB",
       nextErrors,
-      { minimum: 0 },
+      { minimum: 0, maximum: WORKLOAD_LIMITS.storageGB },
     );
     const dataOutGB = parseNumber(
       draft.dataOutGB,
       "Data transfer out",
       "dataOutGB",
       nextErrors,
-      { minimum: 0 },
+      { minimum: 0, maximum: WORKLOAD_LIMITS.dataOutGB },
     );
     const hourlyTrafficCurve = parseTrafficCurve(
       draft.curvePercentages,
@@ -442,6 +453,7 @@ export default function WorkloadForm({
           </label>
           <input
             id="workload-name"
+            maxLength={WORKLOAD_LIMITS.nameCharacters}
             value={draft.name}
             onChange={(event) => updateDraft({ name: event.target.value })}
             aria-invalid={Boolean(errors.name)}
@@ -485,6 +497,7 @@ export default function WorkloadForm({
             id="users"
             type="number"
             min="1"
+            max={WORKLOAD_LIMITS.users}
             step="1"
             inputMode="numeric"
             value={draft.users}
@@ -504,6 +517,7 @@ export default function WorkloadForm({
             id="peak-rps"
             type="number"
             min="0"
+            max={WORKLOAD_LIMITS.peakRps}
             step="any"
             inputMode="decimal"
             value={draft.peakRps}
@@ -523,6 +537,7 @@ export default function WorkloadForm({
             id="storage-gb"
             type="number"
             min="0"
+            max={WORKLOAD_LIMITS.storageGB}
             step="any"
             inputMode="decimal"
             value={draft.storageGB}
@@ -542,6 +557,7 @@ export default function WorkloadForm({
             id="data-out-gb"
             type="number"
             min="0"
+            max={WORKLOAD_LIMITS.dataOutGB}
             step="any"
             inputMode="decimal"
             value={draft.dataOutGB}
