@@ -31,6 +31,9 @@ workload and hourly traffic curve, and compare model recommendations and monthly
 cost options. Results include a PaaS-based elasticity chart with scale-up-delay
 breach hours highlighted. Inputs stay in the page unless you choose **Save
 scenario**.
+The results also include cumulative on-prem cash costs versus the lowest
+monthly cloud option through the configured amortization horizon, with the
+first on-prem break-even month marked when one exists.
 
 ## Estimate API
 

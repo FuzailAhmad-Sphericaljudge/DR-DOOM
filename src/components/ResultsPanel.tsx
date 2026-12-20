@@ -1,6 +1,7 @@
 import CostComparisonTable from "@/components/CostComparisonTable";
 import ElasticityChart from "@/components/ElasticityChart";
 import RecommendationCard from "@/components/RecommendationCard";
+import BreakEvenChart from "@/components/BreakEvenChart";
 import type { EstimateOption } from "@/lib/schemas";
 import type {
   RecommendationResult,
@@ -33,6 +34,16 @@ export default function ResultsPanel({
   const breaches = hourlySimulation.hourlyResults.filter(
     (hour) => hour.shortfall > 0,
   );
+  const onPremOption = costOptions.find((option) => option.id === "on-prem");
+  const cloudOption = costOptions
+    .filter((option) => option.id !== "on-prem")
+    .reduce<EstimateOption | undefined>(
+      (cheapest, option) =>
+        !cheapest || option.breakdown.total < cheapest.breakdown.total
+          ? option
+          : cheapest,
+      undefined,
+    );
 
   return (
     <div className="space-y-6">
@@ -125,6 +136,30 @@ export default function ResultsPanel({
           </p>
         )}
       </section>
+
+      {cloudOption && onPremOption && (
+        <section
+          className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+          aria-labelledby="break-even-heading"
+        >
+          <div className="mb-4">
+            <p className="text-sm font-semibold text-teal-700">
+              04 / Ownership horizon
+            </p>
+            <h2 id="break-even-heading" className="mt-1 text-2xl font-bold">
+              On-prem versus cloud break-even
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Compares on-prem ownership with the lowest monthly cloud option:
+              {` ${cloudOption.name}.`}
+            </p>
+          </div>
+          <BreakEvenChart
+            cloudOption={cloudOption}
+            onPremOption={onPremOption}
+          />
+        </section>
+      )}
     </div>
   );
 }
