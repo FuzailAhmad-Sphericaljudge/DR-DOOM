@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { HOURS_PER_DAY } from "../config";
+import { HOURS_PER_DAY, WORKLOAD_AUTOFILL } from "../config";
 import type { HourlyTrafficCurve } from "./types";
 
 const curveValueSchema = z.number().finite().min(0).max(1);
@@ -214,10 +214,32 @@ export const scenarioResponseSchema = createdScenarioResponseSchema
   })
   .strict();
 
+export const workloadAutofillRequestSchema = z
+  .object({
+    description: z
+      .string()
+      .trim()
+      .min(3)
+      .max(WORKLOAD_AUTOFILL.maxDescriptionCharacters),
+  })
+  .strict();
+
+export const workloadAutofillResponseSchema = z
+  .object({
+    workload: workloadSchema,
+    matchedPresetId: z.enum(["college-erp", "food-delivery"]).nullable(),
+    method: z.literal("keyword"),
+    notice: z.string().min(1),
+  })
+  .strict();
+
 export type EstimateOption = z.infer<typeof estimateOptionSchema>;
 export type EstimateResponse = z.infer<typeof estimateResponseSchema>;
 export type EstimateErrorResponse = z.infer<
   typeof estimateErrorResponseSchema
 >;
 export type ScenarioResponse = z.infer<typeof scenarioResponseSchema>;
+export type WorkloadAutofillResponse = z.infer<
+  typeof workloadAutofillResponseSchema
+>;
 export type WorkloadInput = z.infer<typeof workloadSchema>;

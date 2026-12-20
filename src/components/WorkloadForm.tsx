@@ -1,8 +1,13 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { HOURS_PER_DAY, TRAFFIC_CURVE_PRESETS } from "@/config";
+import {
+  HOURS_PER_DAY,
+  TRAFFIC_CURVE_PRESETS,
+  WORKLOAD_AUTOFILL,
+} from "@/config";
 import { WORKLOAD_PRESETS } from "@/lib/presets";
+import { requestWorkloadAutofill } from "@/lib/client-autofill";
 import type {
   HourlyTrafficCurve,
   Workload,
@@ -171,17 +176,52 @@ export default function WorkloadForm({
   const [selectedCurveShape, setSelectedCurveShape] = useState(firstPreset.id);
   const [draft, setDraft] = useState(() => toDraft(firstPreset.workload));
   const [errors, setErrors] = useState<FormErrors>({});
+  const [description, setDescription] = useState("");
+  const [autofillNotice, setAutofillNotice] = useState<string | null>(null);
+  const [autofillError, setAutofillError] = useState<string | null>(null);
+  const [isAutoFilling, setIsAutoFilling] = useState(false);
 
   function updateDraft(patch: Partial<WorkloadDraft>) {
     setDraft((current) => ({ ...current, ...patch }));
     setSelectedPreset("custom");
     setErrors({});
+    setAutofillNotice(null);
     onEdited();
+  }
+
+  async function autoFillFromDescription() {
+    setAutofillError(null);
+    setAutofillNotice(null);
+    setIsAutoFilling(true);
+
+    try {
+      const result = await requestWorkloadAutofill(description);
+      setDraft(toDraft(result.workload));
+      setSelectedPreset(result.matchedPresetId ?? "custom");
+      const curveShape = curveShapePresets.find(({ curve }) =>
+        curve.every(
+          (value, hour) => value === result.workload.hourlyTrafficCurve[hour],
+        ),
+      );
+      setSelectedCurveShape(curveShape?.id ?? "custom");
+      setErrors({});
+      setAutofillNotice(result.notice);
+      onEdited();
+    } catch (error) {
+      setAutofillError(
+        error instanceof Error
+          ? error.message
+          : "The description could not be converted. Check it and try again.",
+      );
+    } finally {
+      setIsAutoFilling(false);
+    }
   }
 
   function selectWorkloadPreset(id: string) {
     setSelectedPreset(id);
     setErrors({});
+    setAutofillNotice(null);
     onEdited();
 
     if (id === "custom") {
@@ -202,6 +242,7 @@ export default function WorkloadForm({
     setSelectedCurveShape(id);
     setSelectedPreset("custom");
     setErrors({});
+    setAutofillNotice(null);
     onEdited();
 
     if (id === "custom") {
@@ -331,6 +372,50 @@ export default function WorkloadForm({
         </div>
       </div>
 
+      <section className="mb-6 rounded-2xl border border-teal-100 bg-teal-50/70 p-4">
+        <label htmlFor="workload-description" className="field-label">
+          Describe it in plain English
+        </label>
+        <p className="mb-2 text-sm text-slate-600">
+          Keyword autofill runs on this app. No external AI service or API key
+          is used; review the suggested fields before analyzing.
+        </p>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <textarea
+            id="workload-description"
+            rows={3}
+            maxLength={WORKLOAD_AUTOFILL.maxDescriptionCharacters}
+            value={description}
+            onChange={(event) => {
+              setDescription(event.target.value);
+              setAutofillError(null);
+              setAutofillNotice(null);
+            }}
+            disabled={isLoading || isAutoFilling}
+            placeholder="Example: Food delivery app for 2,500 users, 90 RPS, 250 GB storage..."
+            className="field-control min-h-24 flex-1"
+          />
+          <button
+            type="button"
+            onClick={autoFillFromDescription}
+            disabled={isLoading || isAutoFilling}
+            className="self-start rounded-xl border border-teal-800 bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-100 focus:outline-none focus:ring-4 focus:ring-teal-100 disabled:cursor-wait disabled:opacity-60"
+          >
+            {isAutoFilling ? "Filling..." : "Auto-fill fields"}
+          </button>
+        </div>
+        {autofillError && (
+          <p className="mt-2 text-sm text-rose-800" role="alert">
+            {autofillError}
+          </p>
+        )}
+        {autofillNotice && (
+          <p className="mt-2 text-sm text-teal-900" role="status">
+            {autofillNotice}
+          </p>
+        )}
+      </section>
+
       {errorList.length > 0 && (
         <div
           className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
@@ -346,7 +431,7 @@ export default function WorkloadForm({
       )}
 
       <fieldset
-        disabled={isLoading}
+        disabled={isLoading || isAutoFilling}
         aria-label="Workload inputs"
         className="contents"
       >

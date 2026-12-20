@@ -5,6 +5,10 @@ export const SCENARIO_STORAGE = {
   retryDelayMs: 300,
 } as const;
 
+export const WORKLOAD_AUTOFILL = {
+  maxDescriptionCharacters: 500,
+} as const;
+
 export const TRAFFIC_CURVE_PRESETS = {
   flat: [
     1, 1, 1, 1, 1, 1, 1, 1,

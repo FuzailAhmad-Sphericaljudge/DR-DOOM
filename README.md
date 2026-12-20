@@ -40,6 +40,11 @@ alongside the nine standard cost options.
 Use **Print or save as PDF** in a result to export the report from the browser's
 print dialog; choose **Save as PDF** as the destination.
 
+The form's plain-English autofill uses the app's validated keyword parser and
+existing presets. It makes no external inference request and needs no API key.
+`POST /api/describe-workload` accepts `{ "description": "..." }` and returns
+the suggested workload plus a notice to review the filled values.
+
 ## Estimate API
 
 `POST /api/estimate` accepts a workload JSON object. The 24 traffic-curve values
