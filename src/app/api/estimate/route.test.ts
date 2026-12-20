@@ -19,6 +19,11 @@ describe("POST /api/estimate", () => {
     expect(response.status).toBe(200);
     expect(result.recommendation.serviceModel).toBe("SaaS");
     expect(result.costOptions).toHaveLength(9);
+    expect(result.mixedPlan).toMatchObject({
+      size: expect.stringMatching(/^(small|medium|large)$/),
+      reservedInstances: expect.any(Number),
+      breakdown: { total: expect.any(Number) },
+    });
     expect(result.costOptions[0]).toMatchObject({
       id: "iaas-small-on-demand",
       mode: "elastic",

@@ -15,7 +15,7 @@ import type { EstimateOption } from "@/lib/schemas";
 import { buildBreakEvenProjection } from "@/lib/break-even";
 
 interface BreakEvenChartProps {
-  cloudOption: EstimateOption;
+  cloudOption: Pick<EstimateOption, "name" | "breakdown">;
   onPremOption: EstimateOption;
 }
 

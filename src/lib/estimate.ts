@@ -15,6 +15,7 @@ import {
 } from "./pricing";
 import { recommend } from "./recommend";
 import { simulateElasticity } from "./elasticity";
+import { optimizeMixedPlan } from "./mixed-plan";
 import type {
   EstimateOption,
   EstimateResponse,
@@ -212,5 +213,6 @@ export function estimateWorkload(
     recommendation: recommend(workload),
     costOptions,
     hourlySimulation: paas.simulation,
+    mixedPlan: optimizeMixedPlan(workload),
   };
 }

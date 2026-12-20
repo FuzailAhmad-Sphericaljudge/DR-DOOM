@@ -165,6 +165,7 @@ export default function WorkloadAdvisor() {
               recommendation={analysis.recommendation}
               costOptions={analysis.costOptions}
               hourlySimulation={analysis.hourlySimulation}
+              mixedPlan={analysis.mixedPlan}
             />
           </div>
         ) : (

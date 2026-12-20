@@ -117,6 +117,7 @@ export default function ScenarioPageContent({
               recommendation={scenario.estimate.recommendation}
               costOptions={scenario.estimate.costOptions}
               hourlySimulation={scenario.estimate.hourlySimulation}
+              mixedPlan={scenario.estimate.mixedPlan}
             />
           </>
         ) : null}

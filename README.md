@@ -34,6 +34,9 @@ scenario**.
 The results also include cumulative on-prem cash costs versus the lowest
 monthly cloud option through the configured amortization horizon, with the
 first on-prem break-even month marked when one exists.
+An optimized mixed IaaS plan reserves a base count and adds on-demand capacity
+for peaks. Its monthly total and savings are included in the estimate response
+alongside the nine standard cost options.
 
 ## Estimate API
 

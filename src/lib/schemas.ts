@@ -143,12 +143,33 @@ export const estimateOptionSchema = z
   })
   .strict();
 
+const mixedPlanSchema = z
+  .object({
+    size: z.enum(["small", "medium", "large"]),
+    reservedInstances: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+    onDemandPeakInstances: z
+      .number()
+      .int()
+      .min(0)
+      .max(Number.MAX_SAFE_INTEGER),
+    reservedComputeINR: z.number().finite().min(0),
+    onDemandComputeINR: z.number().finite().min(0),
+    breakdown: monthlyCostBreakdownSchema,
+    allOnDemandMonthlyCost: z.number().finite().min(0),
+    savingsINR: z.number().finite(),
+    savingsPercent: z.number().finite(),
+    slaBreachHours: z
+      .array(z.number().int().min(0).max(HOURS_PER_DAY - 1)),
+  })
+  .strict();
+
 export const estimateResponseSchema = z
   .object({
     workloadName: z.string().min(1),
     recommendation: recommendationSchema,
     costOptions: z.array(estimateOptionSchema).min(1),
     hourlySimulation: scalingSimulationSchema,
+    mixedPlan: mixedPlanSchema,
   })
   .strict();
 
