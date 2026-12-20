@@ -41,11 +41,11 @@ valid and retain the configured minimum instance.
 
 | Piece | Service model | What it does and why |
 | --- | --- | --- |
-| Frontend: Next.js App Router, React, Tailwind, Recharts | PaaS (Vercel Hobby) | Managed build, HTTPS, CDN delivery, and static/hybrid page rendering. |
-| Backend: Next.js Route Handlers | PaaS (Vercel Functions) | Stateless estimate, validation, health, keyword-autofill, and scenario API requests; platform scales function instances. |
-| Database: Neon Postgres | PaaS / managed DBaaS | Serverless Postgres for saved scenario records; compute can scale to zero. |
+| Frontend: Next.js App Router, React, Tailwind, Recharts | PaaS (Vercel Hobby deployment target) | Managed build, HTTPS, CDN delivery, and static/hybrid page rendering when deployed. |
+| Backend: Next.js Route Handlers | PaaS (Vercel Functions deployment target) | Stateless estimate, validation, health, keyword-autofill, and scenario API requests; platform scales function instances. |
+| Database: Neon Postgres | PaaS / managed DBaaS | Serverless Postgres for saved scenario records when `DATABASE_URL` is configured; compute can scale to zero. |
 | Scenario storage | PaaS database storage | Workload JSON is stored in Neon `jsonb`; the app does not depend on local disk or server memory. |
-| Source repository: GitHub | SaaS | Stores the public source and connects commits to deployment. |
+| Source repository: GitHub | SaaS | Stores the public source; it can be connected to Vercel for commit-triggered deployments. |
 | PDF export | Browser capability | `window.print()` lets the user save the report as PDF without a PDF server or paid library. |
 
 The deployed application is PaaS; IaaS, PaaS, and SaaS are options the advisor
@@ -57,8 +57,8 @@ provider. See the [Mermaid architecture diagram](./docs/architecture.md).
 
 | Service used | Free tier used | Current included allowance |
 | --- | --- | --- |
-| Vercel hosting | Hobby | $0/month; includes 1M CDN requests and 100 GB monthly data transfer. |
-| Neon database | Free | $0/month; 100 CU-hours/project, 1 GB/project storage, and 5 GB/project public transfer. |
+| Vercel hosting | Hobby deployment target | $0/month; includes 1M CDN requests and 100 GB monthly data transfer. |
+| Neon database | Free database target | $0/month; 100 CU-hours/project, 1 GB/project storage, and 5 GB/project public transfer. |
 | GitHub source repository | Public repository on GitHub Free | $0 for this public source repository. |
 
 The application uses no paid AI inference, paid PDF service, object-storage
@@ -67,7 +67,8 @@ registry; local PDF creation uses the browser.
 
 **Owner confirmation:** No payment card was entered for the services used by
 this project. Free-tier quotas and terms can change; stay within the linked
-plan limits.
+plan limits. A live deployment URL was not provided, so deployed usage and
+billing dashboards have not been independently verified.
 
 Sources: [Vercel pricing](https://vercel.com/pricing) ·
 [Neon pricing](https://neon.com/pricing).
