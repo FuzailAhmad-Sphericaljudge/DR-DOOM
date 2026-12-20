@@ -1,5 +1,10 @@
 export const HOURS_PER_MONTH = 720 as const;
 export const HOURS_PER_DAY = 24 as const;
+export const SCENARIO_STORAGE = {
+  retryAttempts: 1,
+  retryDelayMs: 300,
+} as const;
+
 export const TRAFFIC_CURVE_PRESETS = {
   flat: [
     1, 1, 1, 1, 1, 1, 1, 1,
