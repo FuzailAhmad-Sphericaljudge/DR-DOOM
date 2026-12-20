@@ -198,4 +198,5 @@ export type EstimateResponse = z.infer<typeof estimateResponseSchema>;
 export type EstimateErrorResponse = z.infer<
   typeof estimateErrorResponseSchema
 >;
+export type ScenarioResponse = z.infer<typeof scenarioResponseSchema>;
 export type WorkloadInput = z.infer<typeof workloadSchema>;

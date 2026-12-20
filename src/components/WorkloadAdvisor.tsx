@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { requestEstimate } from "@/lib/client-estimate";
+import { requestSaveScenario } from "@/lib/client-scenarios";
 import type { EstimateResponse } from "@/lib/schemas";
 import type { Workload } from "@/lib/types";
 import ResultsPanel from "@/components/ResultsPanel";
@@ -10,12 +11,19 @@ import WorkloadForm from "@/components/WorkloadForm";
 
 export default function WorkloadAdvisor() {
   const [analysis, setAnalysis] = useState<EstimateResponse | null>(null);
+  const [workload, setWorkload] = useState<Workload | null>(null);
   const [calculationError, setCalculationError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedScenarioId, setSavedScenarioId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [showResults, setShowResults] = useState(false);
 
   async function analyze(workload: Workload) {
     setCalculationError(null);
+    setSaveError(null);
+    setSavedScenarioId(null);
+    setWorkload(workload);
     setIsLoading(true);
 
     try {
@@ -35,8 +43,32 @@ export default function WorkloadAdvisor() {
 
   function editWorkload() {
     setAnalysis(null);
+    setWorkload(null);
     setCalculationError(null);
+    setSaveError(null);
+    setSavedScenarioId(null);
     setShowResults(false);
+  }
+
+  async function saveScenario() {
+    if (!workload) {
+      return;
+    }
+
+    setSaveError(null);
+    setIsSaving(true);
+    try {
+      const saved = await requestSaveScenario(workload);
+      setSavedScenarioId(saved.id);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "The scenario could not be saved. Try again.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -83,14 +115,51 @@ export default function WorkloadAdvisor() {
                   Your workload results
                 </h1>
               </div>
-              <button
-                type="button"
-                onClick={editWorkload}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-4 focus:ring-teal-100"
-              >
-                Edit workload
-              </button>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={saveScenario}
+                  disabled={isSaving || Boolean(savedScenarioId)}
+                  className="rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 focus:outline-none focus:ring-4 focus:ring-teal-100 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isSaving
+                    ? "Saving..."
+                    : savedScenarioId
+                      ? "Scenario saved"
+                      : "Save scenario"}
+                </button>
+                <button
+                  type="button"
+                  onClick={editWorkload}
+                  className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-4 focus:ring-teal-100"
+                >
+                  Edit workload
+                </button>
+              </div>
             </div>
+            {saveError && (
+              <div
+                className="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+                role="alert"
+              >
+                {saveError}
+              </div>
+            )}
+            {savedScenarioId && (
+              <p
+                className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
+                role="status"
+              >
+                Scenario saved. Share it at{" "}
+                <Link
+                  href={`/scenario/${savedScenarioId}`}
+                  className="font-semibold underline"
+                >
+                  /scenario/{savedScenarioId}
+                </Link>
+                .
+              </p>
+            )}
             <ResultsPanel
               workloadName={analysis.workloadName}
               recommendation={analysis.recommendation}
@@ -155,7 +224,7 @@ export default function WorkloadAdvisor() {
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-5 text-sm text-slate-500 sm:px-6 lg:px-8">
           Estimates are illustrative and use ABES Cloud&apos;s fictional rate
-          card. Workload inputs are not saved.
+          card. Inputs are saved only when you choose Save scenario.
         </div>
       </footer>
     </div>
