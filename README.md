@@ -1,54 +1,149 @@
 # DR DOOM
 
-A cloud service-model and cost advisor for startup workloads. DR DOOM will
-recommend cloud service and deployment models, compare estimated monthly costs
-using the fictional ABES Cloud rate card, and simulate 24 hours of auto-scaling.
+## 1. Project overview
 
-## Local development
+DR DOOM helps Fuzail Ahmad (2500320100495) compare cloud costs, service models, deployments, and scaling.
 
-Requires Node.js 24 and npm.
+## 2. System parameters from the PDF
 
-```bash
+Values below match the project configuration supplied for this build; the
+single source of truth is [`src/config.ts`](./src/config.ts).
+
+| Parameter | Value |
+| --- | ---: |
+| Target utilization | 70% |
+| Minimum instances | 1 |
+| Scale-up delay | 1 hour |
+| Billing month | 720 hours |
+| Reserved IaaS discount | 40%, billed for all 720 hours |
+| On-prem amortization period | 36 months |
+| Bursty-traffic threshold | 2× |
+
+**Fictional ABES Cloud rate card (INR):**
+
+| Option | Rate | Capacity |
+| --- | ---: | ---: |
+| IaaS Small (2 vCPU, 4 GB) | ₹4/hour | 100 RPS |
+| IaaS Medium (4 vCPU, 8 GB) | ₹8/hour | 200 RPS |
+| IaaS Large (8 vCPU, 16 GB) | ₹16/hour | 400 RPS |
+| PaaS app instance | ₹6/hour | 150 RPS |
+| SaaS subscription | ₹150/user/month | Unlimited |
+| On-prem Large server | ₹240,000 purchase + ₹3,000/month upkeep | 400 RPS |
+| Storage | ₹2/GB-month | — |
+| Data transfer out | ₹5/GB | — |
+
+Inputs are bounded to 10,000,000 users, 1,000,000 peak RPS, and 1,000,000 GB
+each for storage and monthly data-out. Zero users and negative values are
+rejected with field-specific errors; zero RPS and a zero-traffic curve are
+valid and retain the configured minimum instance.
+
+## 3. Technical architecture
+
+| Piece | Service model | What it does and why |
+| --- | --- | --- |
+| Frontend: Next.js App Router, React, Tailwind, Recharts | PaaS (Vercel Hobby) | Managed build, HTTPS, CDN delivery, and static/hybrid page rendering. |
+| Backend: Next.js Route Handlers | PaaS (Vercel Functions) | Stateless estimate, validation, health, keyword-autofill, and scenario API requests; platform scales function instances. |
+| Database: Neon Postgres | PaaS / managed DBaaS | Serverless Postgres for saved scenario records; compute can scale to zero. |
+| Scenario storage | PaaS database storage | Workload JSON is stored in Neon `jsonb`; the app does not depend on local disk or server memory. |
+| Source repository: GitHub | SaaS | Stores the public source and connects commits to deployment. |
+| PDF export | Browser capability | `window.print()` lets the user save the report as PDF without a PDF server or paid library. |
+
+The deployed application is PaaS; IaaS, PaaS, and SaaS are options the advisor
+recommends for a user's workload, not separate infrastructure provisioned by
+this project. The parser is local keyword logic and sends no text to an AI
+provider. See the [Mermaid architecture diagram](./docs/architecture.md).
+
+## 4. Proof of zero cost
+
+| Service used | Free tier used | Current included allowance |
+| --- | --- | --- |
+| Vercel hosting | Hobby | $0/month; includes 1M CDN requests and 100 GB monthly data transfer. |
+| Neon database | Free | $0/month; 100 CU-hours/project, 1 GB/project storage, and 5 GB/project public transfer. |
+| GitHub source repository | Public repository on GitHub Free | $0 for this public source repository. |
+
+The application uses no paid AI inference, paid PDF service, object-storage
+service, or additional hosted backend. Dependencies are installed from the npm
+registry; local PDF creation uses the browser.
+
+**Owner confirmation:** No payment card was entered for the services used by
+this project. Free-tier quotas and terms can change; stay within the linked
+plan limits.
+
+Sources: [Vercel pricing](https://vercel.com/pricing) ·
+[Neon pricing](https://neon.com/pricing).
+
+## 5. Scaling to 800 simultaneous students
+
+800 people opening the site is different from 800 sustained API requests per
+second. Static assets are delivered through Vercel's CDN. Each estimate request
+is stateless, processes a 24-hour curve, and does not query Neon; Vercel
+Functions can automatically scale concurrency based on demand.
+
+The first likely constraint is the Vercel Hobby plan's available function and
+network usage, not application memory shared between users. Vercel documents
+automatic function concurrency scaling, but the plan does not guarantee a
+specific burst of 800 users; actual capacity depends on request duration,
+traffic shape, and current account limits. If all 800 students save or open
+scenarios, Neon Free compute, storage, network, or database request capacity may
+be the next constraint. Scenario database operations retry once; persistent
+database failure returns `503`. Estimates remain independent of Neon.
+
+For a real evaluation, load-test the deployed project with the expected request
+mix and check current [Vercel Function limits](https://vercel.com/docs/functions/limitations)
+and [Neon Free limits](https://neon.com/pricing). A larger plan or architecture
+change may be required if measured traffic exceeds free-tier allowances; this
+project does not promise that 800 simultaneous requests always succeed.
+
+## 6. Setup and API
+
+**Run locally (Node.js 24 and npm):**
+
+```powershell
 npm install
+Copy-Item .env.example .env.local
+# Edit .env.local, then:
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The health endpoint is
-available at `/api/health` and `/health`.
+Set `DATABASE_URL` before using scenario persistence. Then initialize and seed
+the database:
 
-## Cloud model configuration
+```powershell
+npm run db:migrate
+npm run db:seed
+```
 
-System parameters and the complete fictional ABES Cloud rate card are defined
-in [`src/config.ts`](./src/config.ts). Keep pricing, capacity, utilisation,
-instance-count, and scaling-delay values there rather than duplicating them in
-application code. The workload presets are in [`src/lib/presets.ts`](./src/lib/presets.ts);
-each 24-hour traffic-curve value is a multiplier of that workload's `peakRps`.
+| Environment variable | Purpose |
+| --- | --- |
+| `ROLL_NO` | Student roll number returned by the health endpoint. |
+| `DATABASE_URL` | Neon Postgres connection string for saved scenarios. |
 
-## Workload advisor
+Vercel provides `VERCEL_GIT_COMMIT_SHA` automatically for deployments; do not
+add it manually. It is not listed in `.env.example`. The optional Hugging Face
+token is not used. Do not commit `.env.local`.
 
-The home page lets you load the college ERP or food-delivery preset, edit the
-workload and hourly traffic curve, and compare model recommendations and monthly
-cost options. Results include a PaaS-based elasticity chart with scale-up-delay
-breach hours highlighted. Inputs stay in the page unless you choose **Save
-scenario**.
-The results also include cumulative on-prem cash costs versus the lowest
-monthly cloud option through the configured amortization horizon, with the
-first on-prem break-even month marked when one exists.
-An optimized mixed IaaS plan reserves a base count and adds on-demand capacity
-for peaks. Its monthly total and savings are included in the estimate response
-alongside the nine standard cost options.
-Use **Print or save as PDF** in a result to export the report from the browser's
-print dialog; choose **Save as PDF** as the destination.
+**API endpoints:**
 
-The form's plain-English autofill uses the app's validated keyword parser and
-existing presets. It makes no external inference request and needs no API key.
-`POST /api/describe-workload` accepts `{ "description": "..." }` and returns
-the suggested workload plus a notice to review the filled values.
+| Method and path | Purpose |
+| --- | --- |
+| `GET /health` | Rewrite to the health API; returns `roll_no`, `problem: 2`, and deployment `commit` (`local` outside Vercel). |
+| `GET /api/health` | Health JSON endpoint. |
+| `POST /api/estimate` | Validates a workload; returns recommendation, nine standard cost options, mixed-plan optimization, and 24-hour simulation. Invalid input returns `400` with field issues. |
+| `POST /api/describe-workload` | Accepts `{ "description": "..." }`; returns a preset/keyword-filled workload for review. No external AI request. |
+| `POST /api/scenarios` | Saves `{ "name": "optional", "workload": { ... } }`; returns a short scenario ID. Requires `DATABASE_URL`. |
+| `GET /api/scenarios/[id]` | Loads a saved workload and recalculates its current estimate. |
 
-## Estimate API
+Both health paths return the same JSON shape:
 
-`POST /api/estimate` accepts a workload JSON object. The 24 traffic-curve values
-are multipliers from `0` to `1` of `peakRps`.
+```json
+{
+  "roll_no": "2500320100495",
+  "problem": 2,
+  "commit": "<VERCEL_GIT_COMMIT_SHA or local>"
+}
+```
+
+The workload curve must contain 24 multipliers from `0` to `1`. For example:
 
 ```json
 {
@@ -70,116 +165,20 @@ are multipliers from `0` to `1` of `peakRps`.
 }
 ```
 
-The response contains the recommendation, all nine cost options with their
-breakdowns and capacity/savings/SLA summaries, plus a complete 24-hour PaaS
-reference simulation. A shortened response example:
+Other page routes are `GET /`, `GET /compare`, `GET /how-we-decide`, and
+`GET /scenario/[id]`. `npm run verify` runs lint, tests, and the production
+build.
 
-```json
-{
-  "workloadName": "Example app",
-  "recommendation": {
-    "serviceModel": "PaaS",
-    "deploymentModel": "public",
-    "reason": "PaaS is the default for workloads without a specific OS-control or business-function signal. Public deployment is the default when no campus or community constraint applies.",
-    "firedRuleIds": ["R7", "R8"]
-  },
-  "costOptions": [
-    {
-      "id": "iaas-small-on-demand",
-      "name": "IaaS Small · on-demand",
-      "mode": "elastic",
-      "breakdown": {
-        "compute": 2880,
-        "storage": 80,
-        "transfer": 450,
-        "total": 3410,
-        "notes": [
-          "Repeats the simulated 24-hour traffic curve for the billing month.",
-          "No scale-up delay breaches in the daily traffic curve."
-        ]
-      },
-      "capacityRps": 70,
-      "instancesAtPeak": 1,
-      "savingsPercent": 0,
-      "slaBreachHours": []
-    }
-  ],
-  "hourlySimulation": {
-    "hourlyResults": [
-      {
-        "hour": 0,
-        "rps": 40,
-        "needed": 1,
-        "provisioned": 1,
-        "shortfall": 0,
-        "cost": 6
-      }
-    ],
-    "totalCostWithScaling": 144,
-    "staticPeakCost": 144,
-    "savingsPercent": 0,
-    "slaBreachHours": []
-  }
-}
-```
+## 7. Important links
 
-The example shortens the arrays: the actual response includes all nine
-`costOptions` and 24 `hourlyResults`. Invalid JSON or workload fields return
-HTTP 400 with an `error` and, for field validation, an `issues` array.
+- **Live demo:** Not configured/provided yet.
+- **Health:** Local check at [http://localhost:3000/health](http://localhost:3000/health); deployed path is `/health` on the live demo origin.
+- **GitHub repository:** [FuzailAhmad-Sphericaljudge/DR-DOOM](https://github.com/FuzailAhmad-Sphericaljudge/DR-DOOM).
+- **Demo video:** Not provided yet.
 
-## Saved scenarios
+## 8. Declaration
 
-Set `DATABASE_URL` in `.env.local` to your Neon Postgres connection string. The
-same variable must be configured in Vercel project settings. Apply the
-idempotent table migration and seed the two example scenarios with:
-
-```bash
-npm run db:migrate
-npm run db:seed
-```
-
-`POST /api/scenarios` saves a workload and returns its shareable ID. The name
-defaults to `workload.name`; a custom name is optional.
-
-```json
-{
-  "name": "Campus ERP",
-  "workload": {
-    "name": "College ERP",
-    "users": 1200,
-    "peakRps": 180,
-    "hourlyTrafficCurve": [0.05, 0.04, 0.04, 0.04, 0.05, 0.08, 0.18, 0.42, 0.75, 0.92, 0.96, 1, 0.85, 0.8, 0.88, 0.96, 0.9, 0.62, 0.38, 0.26, 0.18, 0.12, 0.08, 0.06],
-    "storageGB": 250,
-    "dataOutGB": 500,
-    "needsOsControl": false,
-    "dataMustStayOnCampus": true
-  }
-}
-```
-
-On success, the API returns `201` with an ID such as
-`"4a89e302bd17"`, the scenario name, and its creation time. Open
-`/scenario/{id}` to view or share the saved workload and its current estimate.
-The seed command creates two fixed-ID sample scenarios from the existing
-workload presets; rerunning it updates those samples without creating
-duplicates. `GET /api/scenarios/{id}` returns the
-saved workload, recommendation, cost options, and hourly simulation. Invalid
-input returns `400`, an unknown ID returns `404`, and unavailable Neon storage
-returns `503`. Database operations retry once after a short delay.
-
-## Deploy to Vercel
-
-1. Push this repository to GitHub and make the repository public in
-   **Settings → General → Change repository visibility** if needed.
-   ```bash
-   git push -u origin main
-   ```
-2. In Vercel, select **Add New → Project**, import the GitHub repository, and
-   keep the detected Next.js framework and repository-root directory.
-3. Add `ROLL_NO` and `DATABASE_URL` under the project's environment variables.
-   Set them for the deployment environments you use, then redeploy. Vercel
-   provides `VERCEL_GIT_COMMIT_SHA` automatically; it is not a variable to add
-   yourself.
-
-For local development, copy `.env.example` to `.env.local` and fill in the
-values. Never commit `.env.local` or other secrets.
+I, Fuzail Ahmad, declare this is my project and I accept responsibility for its
+final implementation. AI tools used for assistance: GitHub Copilot and Claude.
+The code was reviewed and tested; the workload autofill itself uses keyword
+rules and no hosted AI model.
