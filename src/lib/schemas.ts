@@ -168,6 +168,31 @@ export const estimateErrorResponseSchema = z
   })
   .strict();
 
+const scenarioIdSchema = z.string().regex(/^[0-9a-f]{12}$/);
+const scenarioNameSchema = z.string().trim().min(1).max(120);
+
+export const createScenarioSchema = z
+  .object({
+    name: scenarioNameSchema.optional(),
+    workload: workloadSchema,
+  })
+  .strict();
+
+export const createdScenarioResponseSchema = z
+  .object({
+    id: scenarioIdSchema,
+    name: scenarioNameSchema,
+    createdAt: z.string().datetime(),
+  })
+  .strict();
+
+export const scenarioResponseSchema = createdScenarioResponseSchema
+  .extend({
+    workload: workloadSchema,
+    estimate: estimateResponseSchema,
+  })
+  .strict();
+
 export type EstimateOption = z.infer<typeof estimateOptionSchema>;
 export type EstimateResponse = z.infer<typeof estimateResponseSchema>;
 export type EstimateErrorResponse = z.infer<

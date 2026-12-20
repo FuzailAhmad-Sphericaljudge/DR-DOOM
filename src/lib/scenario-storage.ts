@@ -1,7 +1,7 @@
-import { neon } from "@neondatabase/serverless";
+import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { SCENARIO_STORAGE } from "../config";
 
-export type ScenarioSql = ReturnType<typeof neon>;
+export type ScenarioSql = NeonQueryFunction<false, false>;
 
 export class ScenarioStorageUnavailableError extends Error {
   constructor(message: string, options?: ErrorOptions) {
@@ -18,7 +18,7 @@ export function getScenarioSql(): ScenarioSql {
     );
   }
 
-  return neon(databaseUrl);
+  return neon<false, false>(databaseUrl);
 }
 
 export async function withScenarioStorageRetry<T>(
