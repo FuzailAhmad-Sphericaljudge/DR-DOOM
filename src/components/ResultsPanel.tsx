@@ -2,6 +2,7 @@ import CostComparisonTable from "@/components/CostComparisonTable";
 import ElasticityChart from "@/components/ElasticityChart";
 import RecommendationCard from "@/components/RecommendationCard";
 import BreakEvenChart from "@/components/BreakEvenChart";
+import PrintReportButton from "@/components/PrintReportButton";
 import type { EstimateOption } from "@/lib/schemas";
 import type { EstimateResponse } from "@/lib/schemas";
 import type {
@@ -58,7 +59,11 @@ export default function ResultsPanel({
       : cheapestStandardCloudOption;
 
   return (
-    <div className="space-y-6">
+    <div className="print-report space-y-6">
+      <PrintReportButton />
+      <h2 className="hidden text-2xl font-extrabold print:block">
+        DR DOOM · Cloud scenario report
+      </h2>
       <RecommendationCard
         workloadName={workloadName}
         recommendation={recommendation}

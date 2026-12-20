@@ -37,6 +37,8 @@ first on-prem break-even month marked when one exists.
 An optimized mixed IaaS plan reserves a base count and adds on-demand capacity
 for peaks. Its monthly total and savings are included in the estimate response
 alongside the nine standard cost options.
+Use **Print or save as PDF** in a result to export the report from the browser's
+print dialog; choose **Save as PDF** as the destination.
 
 ## Estimate API
 
