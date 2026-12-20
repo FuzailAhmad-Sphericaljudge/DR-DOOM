@@ -47,6 +47,8 @@ export async function POST(request: Request) {
       () =>
         sql`INSERT INTO scenarios (id, name, workload)
           VALUES (${id}, ${name}, ${JSON.stringify(workload)}::jsonb)
+          ON CONFLICT (id) DO UPDATE
+          SET name = EXCLUDED.name, workload = EXCLUDED.workload
           RETURNING id, name, created_at`,
     );
     const row = rows[0];

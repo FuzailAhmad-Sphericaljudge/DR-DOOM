@@ -29,8 +29,8 @@ each 24-hour traffic-curve value is a multiplier of that workload's `peakRps`.
 The home page lets you load the college ERP or food-delivery preset, edit the
 workload and hourly traffic curve, and compare model recommendations and monthly
 cost options. Results include a PaaS-based elasticity chart with scale-up-delay
-breach hours highlighted. Inputs are held only while the page is open and are
-not saved.
+breach hours highlighted. Inputs stay in the page unless you choose **Save
+scenario**.
 
 ## Estimate API
 
@@ -113,6 +113,46 @@ reference simulation. A shortened response example:
 The example shortens the arrays: the actual response includes all nine
 `costOptions` and 24 `hourlyResults`. Invalid JSON or workload fields return
 HTTP 400 with an `error` and, for field validation, an `issues` array.
+
+## Saved scenarios
+
+Set `DATABASE_URL` in `.env.local` to your Neon Postgres connection string. The
+same variable must be configured in Vercel project settings. Apply the
+idempotent table migration and seed the two example scenarios with:
+
+```bash
+npm run db:migrate
+npm run db:seed
+```
+
+`POST /api/scenarios` saves a workload and returns its shareable ID. The name
+defaults to `workload.name`; a custom name is optional.
+
+```json
+{
+  "name": "Campus ERP",
+  "workload": {
+    "name": "College ERP",
+    "users": 1200,
+    "peakRps": 180,
+    "hourlyTrafficCurve": [0.05, 0.04, 0.04, 0.04, 0.05, 0.08, 0.18, 0.42, 0.75, 0.92, 0.96, 1, 0.85, 0.8, 0.88, 0.96, 0.9, 0.62, 0.38, 0.26, 0.18, 0.12, 0.08, 0.06],
+    "storageGB": 250,
+    "dataOutGB": 500,
+    "needsOsControl": false,
+    "dataMustStayOnCampus": true
+  }
+}
+```
+
+On success, the API returns `201` with an ID such as
+`"4a89e302bd17"`, the scenario name, and its creation time. Open
+`/scenario/{id}` to view or share the saved workload and its current estimate.
+The seed command creates two fixed-ID sample scenarios from the existing
+workload presets; rerunning it updates those samples without creating
+duplicates. `GET /api/scenarios/{id}` returns the
+saved workload, recommendation, cost options, and hourly simulation. Invalid
+input returns `400`, an unknown ID returns `404`, and unavailable Neon storage
+returns `503`. Database operations retry once after a short delay.
 
 ## Deploy to Vercel
 

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./[id]/route";
 import { POST } from "./route";
 import { WORKLOAD_PRESETS } from "../../../lib/presets";
+import { ScenarioStorageUnavailableError } from "../../../lib/scenario-storage";
 
 const storage = vi.hoisted(() => ({
   sql: vi.fn<(...args: unknown[]) => Promise<unknown[]>>(async () => []),
@@ -74,6 +75,25 @@ describe("/api/scenarios", () => {
       workload.name,
       JSON.stringify(workload),
     );
+  });
+
+  it("returns 503 when Neon storage is not configured", async () => {
+    storage.getScenarioSql.mockImplementation(() => {
+      throw new ScenarioStorageUnavailableError(
+        "DATABASE_URL is not configured.",
+      );
+    });
+
+    const response = await POST(
+      createRequest(
+        JSON.stringify({ workload: WORKLOAD_PRESETS[0].workload }),
+      ),
+    );
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "DATABASE_URL is not configured.",
+    });
   });
 
   it("returns 404 for invalid or unknown scenario IDs", async () => {
