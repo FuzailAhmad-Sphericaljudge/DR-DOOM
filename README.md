@@ -172,8 +172,8 @@ build.
 
 ## 7. Important links
 
-- **Live demo:** Not configured/provided yet.
-- **Health:** Local check at [http://localhost:3000/health](http://localhost:3000/health); deployed path is `/health` on the live demo origin.
+- **Live demo:** [https://dr-doom-dusky.vercel.app](https://dr-doom-dusky.vercel.app).
+- **Health:** [https://dr-doom-dusky.vercel.app/health](https://dr-doom-dusky.vercel.app/health); verified to return the deployed commit SHA.
 - **GitHub repository:** [FuzailAhmad-Sphericaljudge/DR-DOOM](https://github.com/FuzailAhmad-Sphericaljudge/DR-DOOM).
 - **Demo video:** Not provided yet.
 
