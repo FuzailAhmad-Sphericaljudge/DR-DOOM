@@ -166,4 +166,21 @@ describe("POST /api/estimate", () => {
       expect.objectContaining({ path: "hourlyTrafficCurve" }),
     );
   });
+
+  it("explains negative traffic-curve values", async () => {
+    const workload = {
+      ...WORKLOAD_PRESETS[0].workload,
+      hourlyTrafficCurve: [-0.1, ...WORKLOAD_PRESETS[0].workload.hourlyTrafficCurve.slice(1)],
+    };
+    const response = await POST(createRequest(JSON.stringify(workload)));
+    const result = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(result.issues).toContainEqual(
+      expect.objectContaining({
+        path: "hourlyTrafficCurve.0",
+        message: "Traffic curve values cannot be negative.",
+      }),
+    );
+  });
 });

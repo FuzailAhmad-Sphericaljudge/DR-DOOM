@@ -6,7 +6,11 @@ import {
 } from "../config";
 import type { HourlyTrafficCurve } from "./types";
 
-const curveValueSchema = z.number().finite().min(0).max(1);
+const curveValueSchema = z
+  .number()
+  .finite()
+  .min(0, "Traffic curve values cannot be negative.")
+  .max(1, "Traffic curve values cannot exceed 1.");
 
 const hourlyTrafficCurveSchema = z
   .array(curveValueSchema)
